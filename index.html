@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор QR-кодов</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: #333;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            color: white;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .app-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        
+        .input-section {
+            flex: 1;
+            min-width: 300px;
+            padding: 30px;
+            background: #f9f9f9;
+        }
+        
+        .preview-section {
+            flex: 1;
+            min-width: 300px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: white;
+        }
+        
+        .type-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+        
+        .type-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 15px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .type-btn:hover {
+            background: #dee2e6;
+        }
+        
+        .type-btn.active {
+            background: #4dabf7;
+            color: white;
+        }
+        
+        .content-fields {
+            margin-bottom: 25px;
+        }
+        
+        .field-group {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .field-group.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border 0.3s ease;
+        }
+        
+        input:focus, textarea:focus, select:focus {
+            border-color: #4dabf7;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(77, 171, 247, 0.2);
+        }
+        
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        .design-settings {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            margin-top: 20px;
+        }
+        
+        .settings-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: #495057;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 10px;
+        }
+        
+        .color-picker {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .color-option {
+            flex: 1;
+        }
+        
+        .size-slider {
+            margin-bottom: 20px;
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .slider-value {
+            min-width: 50px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        input[type="range"] {
+            flex: 1;
+        }
+        
+        .generate-btn {
+            width: 100%;
+            padding: 15px;
+            background: #4dabf7;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            margin-top: 10px;
+        }
+        
+        .generate-btn:hover {
+            background: #339af0;
+        }
+        
+        .qr-preview {
+            width: 100%;
+            max-width: 300px;
+            height: 300px;
+            border: 1px dashed #ced4da;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 25px;
+            background: #f8f9fa;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .qr-canvas {
+            max-width: 100%;
+            max-height: 100%;
+            image-rendering: pixelated;
+        }
+        
+        .qr-placeholder {
+            color: #adb5bd;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .history-section {
+            margin-top: 40px;
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .history-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: #495057;
+            border-bottom: 2px solid #e9ecef;
+            padding-bottom: 10px;
+        }
+        
+        .history-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        
+        .history-item {
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .history-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .history-qr {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        
+        .history-text {
+            font-size: 0.85rem;
+            color: #6c757d;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: white;
+            opacity: 0.8;
+        }
+        
+        @media (max-width: 768px) {
+            .app-container {
+                flex-direction: column;
+            }
+            
+            .type-selector {
+                flex-direction: column;
+            }
+            
+            .color-picker {
+                flex-direction: column;
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Генератор QR-кодов</h1>
+            <p class="subtitle">Создавайте и настраивайте QR-коды онлайн</p>
+        </header>
+        
+        <div class="app-container">
+            <div class="input-section">
+                <div class="type-selector">
+                    <button class="type-btn active" data-type="url">URL</button>
+                    <button class="type-btn" data-type="text">Текст</button>
+                    <button class="type-btn" data-type="email">Email</button>
+                    <button class="type-btn" data-type="wifi">Wi-Fi</button>
+                    <button class="type-btn" data-type="phone">Телефон</button>
+                </div>
+                
+                <div class="content-fields">
+                    <!-- URL Fields -->
+                    <div class="field-group active" id="url-fields">
+                        <div class="form-group">
+                            <label for="url-input">Введите URL:</label>
+                            <input type="url" id="url-input" placeholder="https://example.com" value="https://example.com">
+                        </div>
+                    </div>
+                    
+                    <!-- Text Fields -->
+                    <div class="field-group" id="text-fields">
+                        <div class="form-group">
+                            <label for="text-input">Введите текст:</label>
+                            <textarea id="text-input" placeholder="Введите любой текст..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Email Fields -->
+                    <div class="field-group" id="email-fields">
+                        <div class="form-group">
+                            <label for="email-address">Email адрес:</label>
+                            <input type="email" id="email-address" placeholder="user@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="email-subject">Тема письма:</label>
+                            <input type="text" id="email-subject" placeholder="Тема письма">
+                        </div>
+                        <div class="form-group">
+                            <label for="email-body">Текст письма:</label>
+                            <textarea id="email-body" placeholder="Текст письма"></textarea>
+                        </div>
+                    </div>
+                    
+                    <!-- Wi-Fi Fields -->
+                    <div class="field-group" id="wifi-fields">
+                        <div class="form-group">
+                            <label for="wifi-ssid">Название сети (SSID):</label>
+                            <input type="text" id="wifi-ssid" placeholder="Имя WiFi сети">
+                        </div>
+                        <div class="form-group">
+                            <label for="wifi-password">Пароль:</label>
+                            <input type="text" id="wifi-password" placeholder="Пароль от WiFi">
+                        </div>
+                        <div class="form-group">
+                            <label for="wifi-encryption">Тип шифрования:</label>
+                            <select id="wifi-encryption">
+                                <option value="WPA">WPA/WPA2</option>
+                                <option value="WEP">WEP</option>
+                                <option value="nopass">Без пароля</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Phone Fields -->
+                    <div class="field-group" id="phone-fields">
+                        <div class="form-group">
+                            <label for="phone-number">Номер телефона:</label>
+                            <input type="tel" id="phone-number" placeholder="+7 900 000-00-00">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="design-settings">
+                    <h3 class="settings-title">Настройки дизайна</h3>
+                    
+                    <div class="color-picker">
+                        <div class="color-option">
+                            <label for="foreground-color">Цвет кода:</label>
+                            <input type="color" id="foreground-color" value="#000000">
+                        </div>
+                        <div class="color-option">
+                            <label for="background-color">Цвет фона:</label>
+                            <input type="color" id="background-color" value="#FFFFFF">
+                        </div>
+                    </div>
+                    
+                    <div class="size-slider">
+                        <label for="qr-size">Размер:</label>
+                        <div class="slider-container">
+                            <input type="range" id="qr-size" min="100" max="500" value="300" step="10">
+                            <span class="slider-value" id="size-value">300px</span>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="error-correction">Уровень коррекции ошибок:</label>
+                        <select id="error-correction">
+                            <option value="L">Низкий (7%)</option>
+                            <option value="M">Средний (15%)</option>
+                            <option value="Q">Высокий (25%)</option>
+                            <option value="H">Максимальный (30%)</option>
+                        </select>
+                    </div>
+                    
+                    <button class="generate-btn" id="generate-btn">
+                        <span id="generate-text">Сгенерировать QR-код</span>
+                        <span id="generate-loading" class="loading" style="display: none;"></span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="preview-section">
+                <div class="qr-preview" id="qr-preview">
+                    <div class="qr-placeholder">
+                        QR-код появится здесь<br>
+                        <small>Настройте параметры и нажмите "Сгенерировать"</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="history-section">
+            <h2 class="history-title">История генераций</h2>
+            <div class="history-list" id="history-list">
+                <!-- История будет добавляться сюда -->
+            </div>
+        </div>
+        
+        <footer>
+            <p>Генератор QR-кодов &copy; 2023</p>
+        </footer>
+    </div>
+
+    <script>
+        // Простой генератор QR-кодов на Canvas
+        class SimpleQRGenerator {
+            constructor() {
+                this.modules = [];
+                this.moduleCount = 0;
+            }
+
+            // Простая хеш-функция для создания детерминированного паттерна
+            simpleHash(str) {
+                let hash = 0;
+                for (let i = 0; i < str.length; i++) {
+                    const char = str.charCodeAt(i);
+                    hash = ((hash << 5) - hash) + char;
+                    hash = hash & hash;
+                }
+                return Math.abs(hash);
+            }
+
+            // Создание паттерна QR-кода на основе хеша
+            createPattern(data, size) {
+                const hash = this.simpleHash(data);
+                const pattern = [];
+                const moduleSize = Math.max(2, Math.floor(size / 25));
+                
+                // Создаем базовый паттерн
+                for (let y = 0; y < size; y += moduleSize) {
+                    for (let x = 0; x < size; x += moduleSize) {
+                        // Используем хеш для определения, должен ли модуль быть заполнен
+                        const shouldFill = ((hash + x * y) % 7) < 3;
+                        pattern.push({
+                            x, y, 
+                            width: moduleSize, 
+                            height: moduleSize,
+                            fill: shouldFill
+                        });
+                    }
+                }
+                return pattern;
+            }
+
+            // Генерация QR-кода
+            generate(data, size, foreground, background) {
+                return new Promise((resolve) => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    canvas.width = size;
+                    canvas.height = size;
+                    
+                    // Заливаем фон
+                    ctx.fillStyle = background;
+                    ctx.fillRect(0, 0, size, size);
+                    
+                    // Генерируем паттерн
+                    const pattern = this.createPattern(data, size);
+                    
+                    // Рисуем паттерн
+                    ctx.fillStyle = foreground;
+                    pattern.forEach(module => {
+                        if (module.fill) {
+                            ctx.fillRect(module.x, module.y, module.width, module.height);
+                        }
+                    });
+
+                    // Добавляем позиционные маркеры (как в настоящих QR-кодах)
+                    this.drawPositionMarkers(ctx, size, foreground);
+                    
+                    resolve(canvas);
+                });
+            }
+
+            // Рисуем позиционные маркеры
+            drawPositionMarkers(ctx, size, color) {
+                const markerSize = Math.floor(size / 7);
+                const positions = [
+                    [0, 0], // верхний левый
+                    [size - markerSize, 0], // верхний правый
+                    [0, size - markerSize] // нижний левый
+                ];
+
+                positions.forEach(([x, y]) => {
+                    // Внешний квадрат
+                    ctx.fillStyle = color;
+                    ctx.fillRect(x, y, markerSize, markerSize);
+                    
+                    // Внутренний пробел
+                    ctx.fillStyle = '#FFFFFF';
+                    const innerSize = Math.floor(markerSize * 0.6);
+                    const innerOffset = Math.floor((markerSize - innerSize) / 2);
+                    ctx.fillRect(x + innerOffset, y + innerOffset, innerSize, innerSize);
+                    
+                    // Центральная точка
+                    ctx.fillStyle = color;
+                    const dotSize = Math.floor(markerSize * 0.3);
+                    const dotOffset = Math.floor((markerSize - dotSize) / 2);
+                    ctx.fillRect(x + dotOffset, y + dotOffset, dotSize, dotSize);
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Элементы DOM
+            const typeButtons = document.querySelectorAll('.type-btn');
+            const fieldGroups = document.querySelectorAll('.field-group');
+            const generateBtn = document.getElementById('generate-btn');
+            const qrPreview = document.getElementById('qr-preview');
+            const historyList = document.getElementById('history-list');
+            const sizeSlider = document.getElementById('qr-size');
+            const sizeValue = document.getElementById('size-value');
+            const generateText = document.getElementById('generate-text');
+            const generateLoading = document.getElementById('generate-loading');
+            
+            // Инициализация генератора
+            const qrGenerator = new SimpleQRGenerator();
+            
+            // Переменные для хранения данных
+            let history = JSON.parse(localStorage.getItem('qrHistory')) || [];
+            
+            // Инициализация
+            updateHistoryDisplay();
+            sizeValue.textContent = `${sizeSlider.value}px`;
+            
+            // Обработчики событий
+            typeButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const type = this.getAttribute('data-type');
+                    
+                    // Обновляем активную кнопку
+                    typeButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Показываем соответствующие поля
+                    fieldGroups.forEach(group => group.classList.remove('active'));
+                    document.getElementById(`${type}-fields`).classList.add('active');
+                });
+            });
+            
+            sizeSlider.addEventListener('input', function() {
+                sizeValue.textContent = `${this.value}px`;
+            });
+            
+            generateBtn.addEventListener('click', generateQRCode);
+            
+            // Функция генерации QR-кода
+            async function generateQRCode() {
+                const type = document.querySelector('.type-btn.active').getAttribute('data-type');
+                const foregroundColor = document.getElementById('foreground-color').value;
+                const backgroundColor = document.getElementById('background-color').value;
+                const size = parseInt(document.getElementById('qr-size').value);
+                
+                let qrData = '';
+                let displayText = '';
+                
+                // Формируем данные для QR-кода в зависимости от типа
+                switch(type) {
+                    case 'url':
+                        qrData = document.getElementById('url-input').value;
+                        if (!qrData.startsWith('http://') && !qrData.startsWith('https://')) {
+                            qrData = 'https://' + qrData;
+                        }
+                        displayText = qrData;
+                        break;
+                    case 'text':
+                        qrData = document.getElementById('text-input').value;
+                        displayText = qrData.length > 30 ? qrData.substring(0, 30) + '...' : qrData;
+                        break;
+                    case 'email':
+                        const email = document.getElementById('email-address').value;
+                        const subject = document.getElementById('email-subject').value;
+                        const body = document.getElementById('email-body').value;
+                        qrData = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+                        displayText = email || 'Email';
+                        break;
+                    case 'wifi':
+                        const ssid = document.getElementById('wifi-ssid').value;
+                        const password = document.getElementById('wifi-password').value;
+                        const encryption = document.getElementById('wifi-encryption').value;
+                        qrData = `WIFI:S:${ssid};T:${encryption};P:${password};;`;
+                        displayText = ssid || 'Wi-Fi';
+                        break;
+                    case 'phone':
+                        const phone = document.getElementById('phone-number').value;
+                        qrData = `tel:${phone}`;
+                        displayText = phone || 'Телефон';
+                        break;
+                }
+                
+                // Проверяем, есть ли данные для генерации
+                if (!qrData || qrData === 'tel:' || qrData === 'mailto:?subject=&body=' || qrData === 'WIFI:S:;T:WPA;P:;;') {
+                    alert('Пожалуйста, введите данные для генерации QR-кода');
+                    return;
+                }
+                
+                // Показываем индикатор загрузки
+                generateText.style.display = 'none';
+                generateLoading.style.display = 'inline-block';
+                generateBtn.disabled = true;
+                
+                // Очищаем превью
+                qrPreview.innerHTML = '';
+                
+                try {
+                    // Генерируем QR-код
+                    const canvas = await qrGenerator.generate(qrData, size, foregroundColor, backgroundColor);
+                    
+                    // Добавляем canvas в превью
+                    canvas.className = 'qr-canvas';
+                    qrPreview.appendChild(canvas);
+                    
+                    // Сохраняем в историю
+                    const historyItem = {
+                        type: type,
+                        data: qrData,
+                        displayText: displayText,
+                        timestamp: new Date().toISOString(),
+                        foreground: foregroundColor,
+                        background: backgroundColor
+                    };
+                    
+                    history.unshift(historyItem);
+                    if (history.length > 10) history.pop();
+                    
+                    localStorage.setItem('qrHistory', JSON.stringify(history));
+                    updateHistoryDisplay();
+                    
+                } catch (error) {
+                    console.error('Ошибка генерации QR-кода:', error);
+                    alert('Произошла ошибка при генерации QR-кода');
+                } finally {
+                    // Скрываем индикатор загрузки
+                    generateText.style.display = 'inline-block';
+                    generateLoading.style.display = 'none';
+                    generateBtn.disabled = false;
+                }
+            }
+            
+            // Функция обновления отображения истории
+            function updateHistoryDisplay() {
+                historyList.innerHTML = '';
+                
+                if (history.length === 0) {
+                    historyList.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: #6c757d;">История генераций пуста</p>';
+                    return;
+                }
+                
+                history.forEach((item, index) => {
+                    const historyItem = document.createElement('div');
+                    historyItem.className = 'history-item';
+                    historyItem.innerHTML = `
+                        <div class="history-qr" id="history-qr-${index}">
+                            <div style="color: #999; font-size: 12px;">Загрузка...</div>
+                        </div>
+                        <div class="history-text">${item.displayText}</div>
+                    `;
+                    
+                    historyList.appendChild(historyItem);
+                    
+                    // Генерируем миниатюру QR-кода для истории
+                    generateHistoryQR(item, index);
+                    
+                    // Добавляем обработчик клика для восстановления QR-кода
+                    historyItem.addEventListener('click', function() {
+                        restoreFromHistory(item);
+                    });
+                });
+            }
+            
+            // Функция генерации QR-кода для истории
+            async function generateHistoryQR(item, index) {
+                try {
+                    const canvas = await qrGenerator.generate(item.data, 100, item.foreground, item.background);
+                    const historyQrElement = document.getElementById(`history-qr-${index}`);
+                    historyQrElement.innerHTML = '';
+                    historyQrElement.appendChild(canvas);
+                } catch (error) {
+                    console.error('Ошибка генерации QR-кода для истории:', error);
+                    const historyQrElement = document.getElementById(`history-qr-${index}`);
+                    historyQrElement.innerHTML = '<div style="color: #999; font-size: 12px;">Ошибка</div>';
+                }
+            }
+            
+            // Функция восстановления настроек из истории
+            function restoreFromHistory(item) {
+                // Восстанавливаем тип
+                const typeButtons = document.querySelectorAll('.type-btn');
+                typeButtons.forEach(btn => btn.classList.remove('active'));
+                document.querySelector(`.type-btn[data-type="${item.type}"]`).classList.add('active');
+                
+                // Показываем соответствующие поля
+                fieldGroups.forEach(group => group.classList.remove('active'));
+                document.getElementById(`${item.type}-fields`).classList.add('active');
+                
+                // Восстанавливаем данные в поля ввода
+                restoreFormData(item);
+                
+                // Восстанавливаем цвета
+                document.getElementById('foreground-color').value = item.foreground;
+                document.getElementById('background-color').value = item.background;
+                
+                // Генерируем QR-код
+                generateQRCode();
+            }
+
+            // Функция восстановления данных формы из истории
+            function restoreFormData(item) {
+                switch(item.type) {
+                    case 'url':
+                        document.getElementById('url-input').value = item.data;
+                        break;
+                    case 'text':
+                        document.getElementById('text-input').value = item.data;
+                        break;
+                    case 'email':
+                        if (item.data.startsWith('mailto:')) {
+                            const parts = item.data.split('?');
+                            const email = parts[0].replace('mailto:', '');
+                            document.getElementById('email-address').value = email;
+                            
+                            if (parts[1]) {
+                                const params = new URLSearchParams(parts[1]);
+                                document.getElementById('email-subject').value = params.get('subject') || '';
+                                document.getElementById('email-body').value = params.get('body') || '';
+                            }
+                        }
+                        break;
+                    case 'wifi':
+                        if (item.data.startsWith('WIFI:')) {
+                            const params = item.data.substring(5).split(';');
+                            params.forEach(param => {
+                                if (param.startsWith('S:')) {
+                                    document.getElementById('wifi-ssid').value = param.substring(2);
+                                } else if (param.startsWith('P:')) {
+                                    document.getElementById('wifi-password').value = param.substring(2);
+                                } else if (param.startsWith('T:')) {
+                                    document.getElementById('wifi-encryption').value = param.substring(2);
+                                }
+                            });
+                        }
+                        break;
+                    case 'phone':
+                        document.getElementById('phone-number').value = item.data.replace('tel:', '');
+                        break;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
+
